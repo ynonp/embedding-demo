@@ -71,3 +71,5 @@ gem "semchunk", "~> 0.1.3"
 
 gem "nokogiri", "~> 1.19"
 gem "httparty", "~> 0.24.2"
+
+gem "neighbor", "~> 0.6.0"
