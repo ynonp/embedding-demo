@@ -1,0 +1,38 @@
+# PostgreSQL configuration
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  host: localhost
+  port: 5454
+  username: postgres
+  password: password
+
+development:
+  <<: *default
+  database: embeddings_demo_development
+
+# Warning: The database defined as "test" will be erased and
+# re-generated from your development database when you run "rake".
+# Do not set this db to the same as development or production.
+test:
+  <<: *default
+  database: embeddings_demo_test
+
+# Production database configuration
+production:
+  primary:
+    <<: *default
+    database: embeddings_demo_production
+  cache:
+    <<: *default
+    database: embeddings_demo_production_cache
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *default
+    database: embeddings_demo_production_queue
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *default
+    database: embeddings_demo_production_cable
+    migrations_paths: db/cable_migrate
