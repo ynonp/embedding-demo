@@ -107,7 +107,7 @@ puts "=" * 50
 all_post_urls = []
 
 # Fetch post URLs from pages 1-5
-(1..5).each do |page|
+(1..20).each do |page|
   puts "\nProcessing page #{page}..."
   listing_url = "#{BLOG_LISTING_URL}?page=#{page}"
   

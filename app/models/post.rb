@@ -1,11 +1,18 @@
 class Post < ApplicationRecord
-  has_many :chunks
+  has_many :chunks, dependent: :destroy
+  has_neighbors :embedding
 
-  def calc_embed!
+  def calc_embed!(model: 'nomic-embed-text:v1.5')
     chunks.where("embedding is null and chunk_text is not null").each do |chunk|
-      chunk.calc_embed!
+      chunk.calc_embed!(model:)
     end
     self.embedding = chunks.average(:embedding)
+    save!
+  end
+
+  def clear_embed!
+    chunks.update!(embedding: nil)
+    self.embedding = nil
     save!
   end
 
