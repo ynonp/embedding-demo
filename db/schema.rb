@@ -10,17 +10,28 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_15_181541) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_17_102547) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
 
-  create_table "embeds", force: :cascade do |t|
+  create_table "chunks", force: :cascade do |t|
     t.integer "chunk_number"
+    t.text "chunk_text"
+    t.datetime "created_at", null: false
+    t.vector "embedding", limit: 768
+    t.bigint "post_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["post_id"], name: "index_chunks_on_post_id"
+  end
+
+  create_table "posts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.vector "embedding", limit: 768
     t.string "slug"
+    t.text "text"
     t.datetime "updated_at", null: false
-    t.index ["embedding"], name: "index_embeds_on_embedding", using: :ivfflat
   end
+
+  add_foreign_key "chunks", "posts"
 end

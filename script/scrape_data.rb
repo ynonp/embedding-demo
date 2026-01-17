@@ -1,14 +1,12 @@
 require 'httparty'
 require 'nokogiri'
 require 'uri'
-require 'fileutils'
+
+# Load Rails environment
+require_relative '../config/environment'
 
 BASE_URL = 'https://www.tocode.co.il'
 BLOG_LISTING_URL = "#{BASE_URL}/blog"
-DATA_DIR = 'data'
-
-# Create data directory if it doesn't exist
-FileUtils.mkdir_p(DATA_DIR) unless Dir.exist?(DATA_DIR)
 
 def fetch_html(url)
   puts "Fetching: #{url}"
@@ -60,7 +58,17 @@ def transform_to_md_url(url)
   base_url
 end
 
-def download_markdown(url, filename)
+def extract_slug_from_url(url)
+  # Extract slug from URL: https://www.tocode.co.il/blog/2026-01-rails-scope-prefix-table-name.md
+  # -> 2026-01-rails-scope-prefix-table-name (without .md extension)
+  uri = URI.parse(url)
+  path = uri.path
+  slug = path.split('/').last || 'unknown'
+  slug = slug.gsub('.md', '') # Remove .md extension if present
+  slug
+end
+
+def create_post_in_db(url, slug)
   puts "  Downloading: #{url}"
   response = HTTParty.get(url)
   
@@ -69,23 +77,27 @@ def download_markdown(url, filename)
     return false
   end
   
-  filepath = File.join(DATA_DIR, filename)
-  File.write(filepath, response.body)
-  puts "  Saved: #{filepath}"
+  text = response.body
+  
+  # Check if post already exists
+  if Post.exists?(slug: slug)
+    puts "  Skipping (already exists): #{slug}"
+    return true
+  end
+  
+  # Create post in database
+  post = Post.create!(
+    slug: slug,
+    text: text,
+  )
+  puts "  Saved to DB: #{slug} (ID: #{post.id})"
   true
+rescue ActiveRecord::RecordInvalid => e
+  puts "  Error creating post: #{e.message}"
+  false
 rescue => e
   puts "  Error downloading #{url}: #{e.message}"
   false
-end
-
-def generate_filename(url)
-  # Extract slug from URL: https://www.tocode.co.il/blog/2026-01-rails-scope-prefix-table-name.md
-  # -> 2026-01-rails-scope-prefix-table-name.md
-  uri = URI.parse(url)
-  path = uri.path
-  slug = path.split('/').last || 'unknown'
-  slug = slug.gsub('.md', '') + '.md' # Ensure .md extension
-  slug
 end
 
 # Main scraping logic
@@ -112,25 +124,26 @@ all_post_urls.uniq!
 puts "\nTotal unique posts found: #{all_post_urls.size}"
 puts "=" * 50
 
-# Download each post
-downloaded = 0
+# Create posts in database
+created = 0
 failed = 0
+skipped = 0
 
 all_post_urls.each_with_index do |post_url, index|
   puts "\n[#{index + 1}/#{all_post_urls.size}] Processing: #{post_url}"
   
   md_url = transform_to_md_url(post_url)
-  filename = generate_filename(md_url)
+  slug = extract_slug_from_url(md_url)
   
-  # Skip if file already exists
-  filepath = File.join(DATA_DIR, filename)
-  if File.exist?(filepath)
-    puts "  Skipping (already exists): #{filepath}"
+  # Check if already exists before making HTTP request
+  if Post.exists?(slug: slug)
+    puts "  Skipping (already exists): #{slug}"
+    skipped += 1
     next
   end
   
-  if download_markdown(md_url, filename)
-    downloaded += 1
+  if create_post_in_db(md_url, slug)
+    created += 1
   else
     failed += 1
   end
@@ -141,7 +154,8 @@ end
 
 puts "\n" + "=" * 50
 puts "Scraping complete!"
-puts "Downloaded: #{downloaded}"
+puts "Created: #{created}"
+puts "Skipped: #{skipped}"
 puts "Failed: #{failed}"
 puts "Total processed: #{all_post_urls.size}"
 
