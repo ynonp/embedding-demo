@@ -65,7 +65,7 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "ruby_llm", "~> 1.10"
+gem "ruby_llm", "~> 1.12"
 
 gem "semchunk", "~> 0.1.3"
 
